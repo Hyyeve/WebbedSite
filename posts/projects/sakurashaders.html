@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta property="og:title" content="Sakura Shaders">
+  <meta property="og:description" content="custom VR toon-style shaders"/>
+  <meta charset="UTF-8">
+  <title>Sakura Shaders</title>
+  <link rel="stylesheet" href="../../css/shared.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/content-box.css">
+  <link rel="stylesheet" href="../../css/link-box.css">
+  <link rel="stylesheet" href="../../css/floating-header.css">
+  <link rel="stylesheet" href="../../css/image-box.css">
+  <link rel="stylesheet" href="../../css/post.css">
+  <link rel="stylesheet" href="../../css/video-box.css">
+  <link rel="icon" type="image/png" href="../../ico.png"/>
+</head>
+<body class="root">
+<div class="anim-layer"></div>
+<div class="header-container">
+  <h1 class="header-text float-animate" data-text="Hyeve's Cloud"><a href="../../index.html" class="no-style-link">Hyeve's Cloud</a></h1>
+</div>
+
+<div class="content-box">
+  <div class="content-title-box">
+    <h2 class="content-title-text" style="rotate: 0deg; padding-top:5px; font-size:3rem">< Sakura Shaders ></h2>
+  </div>
+  <div class="content-main-box">
+    <article class="content-text">
+      <p style="margin-top: 0">
+        Sakura Shaders is my attempt to make an easy-to-use but highly flexible and artistic toon shader, mainly aimed at VRChat.
+      </p>
+      <p>
+        I made a video about them that you can watch if you like! The rest of this page covers roughly the same things as I explained there -
+        so pick whichever you prefer! (although this post might be better)
+      </p>
+      <div class="video-box">
+        <iframe class="video" src="https://www.youtube-nocookie.com/embed/UozOOy8Uqzw?controls=1&start=4897&modestbranding=1&rel=1&playsinline=1&playlistid=UozOOy8Uqzw" title="YouTube video player" frameborder="0" allow="clipboard-write; encrypted-media;" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+
+      <p>
+        For a long time I've been super interested in how to replicate artistic toon styles in shaders. There's quite a
+        lot of games that have toon-like visuals, but none of them ever felt quite right to me - that's not to say that
+        completely flat shading with hard-edged shadows looks bad, far from it, but I've always preferred toon styles that
+        have a little bit more depth to them.
+      </p>
+
+      <p>
+        In rendering, when you do lighting, you normally deal with colors as RGB values - three numbers that represent the
+        brightness of the red, green, and blue pixels on your display, which as you've probably heard, is (mostly) good
+        enough to trick your brain into seeing just about any colour.
+      </p>
+
+      <p>
+        In order to do shadows and highlights and such, you typically add, multiply, or subtract colors from each other, in RGB
+        representation. For the most part, that looks fine, but it's not actually true to real life lighting and shadows.
+        Real life lighting and shadows are quite complex, but the main thing I focused on for my shaders is doing lighting in
+        a more 'perceptual' way - because just multiplying RGB colors doesn't accurately represent how colours actually shift under
+        different lighting.
+      </p>
+
+      <div class="image-box">
+        <a href="../../img/posts/sakurashaders/basic-toon-shade.png">
+          <img src="../../img/posts/sakurashaders/basic-toon-shade.png" alt="a toon shaded sphere with basic RGB calculations">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              basic rgb shadows are kinda dull..
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <p>
+        There's a number of alternate 'color spaces' that represent colours with a different set of numbers to address this problem,
+        but most of them are quite difficult to work with and only used for color science,
+        which is a big part of why RGB is the standard in computer graphics today.
+      </p>
+
+      <p>
+        OKLab is a colour space that was designed to be a good perceptual approximation, without being too complex to work with.
+        However, it's still quite difficult to do lighting on, so I use OKLCH - a slight modification on top of OKLab that represents
+        colours as Luma, Chroma, and Hue - very similar to the HSV/HSL that you might be familiar with, but with the perceptual properties
+        of OKLab instead of RGB.
+      </p>
+
+      <div class="image-box">
+        <a href="../../img/posts/sakurashaders/oklab.png">
+          <img src="../../img/posts/sakurashaders/oklab.png" alt="a comparision between OKLab and RGB gradients">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              perceptual shading!
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <p>
+        Just doing the lighting calculations in OKLab helps a <i>lot</i> in making the results look good, but it's still quite subtle, and
+        I'm going for something more stylized, so I have controls in my shaders that intensify the hue and saturation shifting effects that
+        naturally happen when colors get brighter or darker perceptually.
+      </p>
+
+      <p>
+        This is probably something you've seen artists do, even if you haven't noticed, because it's an essential component in making art look good
+        - if you've ever tried to shade something with a simple RGB brightness gradient, you'll have noticed it looks much.. duller, than one that
+        includes hue and saturation shifting, and at the extremes, you can manage to use wildly different colors and still get a good effect!
+      </p>
+
+      <div class="image-box">
+        <a href="../../img/posts/sakurashaders/better-toon-shade.png">
+          <img src="../../img/posts/sakurashaders/better-toon-shade.png" alt="a toon shaded sphere with stylized OKLCH calculations">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              it has so much more depth to it!
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <p>
+        There's a few other components to my shaders that make them able to do some unique toon styling, like the ability to have 'pattern'
+        masks that control how the shadows and highlights look, but those are comparitively simple.
+      </p>
+
+      <p>
+        Something that's <i>not</i> simple though, is dealing with baked lighting. Unity's baked lighting uses spherical harmonics, and is
+        specifically designed for realistic (PBR) lighting. I need to have separate brightness and color information, but the spherical harmonics
+        are pre-combined with no easy way to determine the original input lights.
+      </p>
+
+      <p>
+        I ended up writing a fairly complex function that tries to approximate the brightness and color information from the spherical harmonics,
+        which works.. <i>fairly</i> well in most situations, but certainly isn't perfect.
+      </p>
+
+      <p>
+        Aside from the shading itself, I also wrote a couple other parts alongside them, including a fully custom unity inspector based on shader-side
+        attributes, and a cross-pipeline abstraction layer that allows the exact same shader code to work on both unity's BRP (built in render pipeline)
+        and URP (universal render pipeline). It's called SKI, and at some point I need to write about it and release it on its own, but for now
+        it's still just baked into sakura shaders.
+      </p>
+
+      <div class="image-box">
+        <a href="../../img/posts/sakurashaders/duckie.png">
+          <img src="../../img/posts/sakurashaders/duckie.png" alt="an image of the custom inspector next to some shader code with an example model">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              duckie >w<
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <p>
+        One other thing I did was outlines - toon styles very often ues outlines, but they're a bit of a tricky thing to do well in graphics.
+        The standard way of doing them is with 'inverse hulls' which are easy and work okay, but really struggle to create clean outlines in
+        a lot of situations. I spent some time coming up with improvements to the technique, and my version is very good at doing clean outer-lines,
+        and does a slightly better job at inner lines as well - though still not anywhere near as good as is possible with post processing
+        techniques.
+      </p>
+
+      <p>
+        That's about it! If you want to try out the shaders, they're freely available via my <a href="https://discord.com/invite/f3caRnHfCG">discord</a> - although a little bit of
+        support via <a href="https://ko-fi.com/hyeve/">kofi</a> would be very much appreciated if you do use them!
+      </p>
+
+      <div class="image-box">
+        <a href="../../img/posts/sakurashaders/showcase.png">
+          <img src="../../img/posts/sakurashaders/showcase.png" alt="a showcase of the shader in use">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              some in use examples!
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <p class="quote-text">
+        colorful clouds of mysteries...
+      </p>
+    </article>
+  </div>
+</div>
+</body>
+</html>

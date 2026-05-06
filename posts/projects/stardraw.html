@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta property="og:title" content="Stardraw">
+  <meta property="og:description" content="Custom cross-api C++ graphics abstraction"/>
+  <meta charset="UTF-8">
+  <title>Stardraw</title>
+  <link rel="stylesheet" href="../../css/shared.css">
+  <link rel="stylesheet" href="../../css/animations.css">
+  <link rel="stylesheet" href="../../css/content-box.css">
+  <link rel="stylesheet" href="../../css/link-box.css">
+  <link rel="stylesheet" href="../../css/floating-header.css">
+  <link rel="stylesheet" href="../../css/image-box.css">
+  <link rel="stylesheet" href="../../css/post.css">
+  <link rel="icon" type="image/png" href="../../ico.png"/>
+</head>
+<body class="root">
+<div class="anim-layer"></div>
+<div class="header-container">
+  <h1 class="header-text float-animate" data-text="Hyeve's Cloud"><a href="../../index.html" class="no-style-link">Hyeve's Cloud</a></h1>
+</div>
+
+<div class="content-box">
+  <div class="content-title-box">
+    <h2 class="content-title-text" style="rotate: 0deg; padding-top:5px;">< Stardraw ></h2>
+  </div>
+  <div class="content-main-box">
+    <article class="content-text">
+      <p style="margin-top: 0">
+        Stardraw is a portable and cross-api graphics abstraction I wrote in C++!
+      </p>
+      <p>
+        The basic API looks like this:
+      </p>
+      <div class="image-box">
+        <a href="../../img/posts/stardraw/api.png">
+          <img src="../../img/posts/stardraw/api.png" alt="code snippet showing the main stardraw API calls">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              mmm... declarative state composition...
+            </div>
+          </div>
+        </a>
+      </div>
+      <p>
+        I've always been very interested in <b>graphics programming</b> and low-level <b>tech art</b>,
+        and I originally started learning OpenGL through minecraft modding. Some time ago I decided to try and
+        write some of my own game framework/engine code from scratch, mainly because of an desire to have a
+        lot more low level control over the rendering and optimization than is possible in high level game
+        engines like Unity.
+      </p>
+      <p>
+        Originally I started out by writing a fully OpenGL abstraction into my <a href="hyengine.html">Hyengine</a> framework,
+        but I found that it was taking a lot of work to keep track of and remember all the rendering state and exactly what
+        things I needed to set up and how in order to do rendering - it's a pretty impossible task to keep the entire pipeline
+        and graphics state in your head at all times, especially if you take breaks and come back to the code later.
+      </p>
+      <p>
+        My choice of OpenGL is also somewhat at fault for this, since it's an old API and filled with pitfalls and oddities that
+        can be very confusing to navigate, especially with the global state machine model with the actual business logic of
+        command buffers and syncronization mostly hidden away from you.
+      </p>
+      <p>
+        So, I wanted to make something better!
+      </p>
+      <p>
+        Stardraw is still built on top of OpenGL (for now), but I designed it with the explicit purpose of being cross-api compatible,
+        and a lot of the API design choices were specifically considered to make sure it could be compatible with a vulkan implementation
+        later on.
+      </p>
+      <p>
+        Amusingly, although I designed the API surface from scratch without really looking into any other similar projects, I later on discovered
+        that a lot of my basic API concepts are extremly similar to what exists in, for instance, the <a href="https://github.com/shader-slang/slang-rhi">Slang RHI </a>
+        - a similar kind of abstraction mostly written by graphics experts at Nvidia! I think that's pretty cool
+      </p>
+      <p>
+        Speaking of Slang, I wanted to implement a cross-api compatible shader solution, because shaders are unfortunately one of the things
+        that it's very difficult to translate between different backend APIs. Theoretically GLSL works mostly the same for OpenGL and Vulkan,
+        but in practice the specifics are generally not compatible, and although HLSL and MSL translation is <i>possible</i>, it's not ideal.
+      </p>
+      <p>
+        <a href="https://shader-slang.org/">Slang</a> is a fairly recently attempt to fix this problem - it's a frontend language and transpiler
+        that serves as a high-level abstracted shader language that can transpile into just about any backend shading language - GLSL, SpirV, MSL,
+        HLSL, CUDA, and even regular C++ if you want to run shader code in software. It's still under very active development, so it has some quirks,
+        but I decided it would be worth learning and implementing for Stardraw.
+      </p>
+      <div class="image-box">
+        <a href="../../img/posts/stardraw/slang-use.png">
+          <img src="../../img/posts/stardraw/slang-use.png" alt="code snippet showing stardraw's wrapper around slang's shader compilation API">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              balancing api depth with ease of use is hard!
+            </div>
+          </div>
+        </a>
+      </div>
+      <p>
+        Unfortunately, one fairly significant limitation of Slang is that it doesn't support OpenGL-flavour GLSL (at least, not anymore).
+        It can generate GLSL, but only vulkan-style, which is not generally compatible, which is a bit of a problem since stardraw's current only
+        backend is an OpenGL one.
+      </p>
+      <p>
+        I solved this with a bit of work with some other transpiler tools, specifically SpirV-cross, which is able to generate OpenGL-style GLSL
+        from SpirV bytecode, which Slang can natively output. It required a bit of additional manual work to correctly remap bindings (vulkan descriptor
+        sets have to be flattened into a single set of binding indices), but I managed to get it working pretty well!
+      </p>
+      <div class="image-box">
+        <a href="../../img/posts/stardraw/slang-transpile.png">
+          <img src="../../img/posts/stardraw/slang-transpile.png" alt="code snippet showing part of the internal opengl shader transpiling logic">
+          <div class="image-tag-layout">
+            <div class="image-tag">
+              spirv-cross is pretty cool!
+            </div>
+          </div>
+        </a>
+      </div>
+      <p>
+        As of yet I haven't actually <i>used</i> stardraw for anything more than demo projects, so there might still be some edge cases
+        and bugs left in it, but I'm pretty happy with the state of it - the API covers all major modern graphics functionallity (at least,
+        that is availble in OpenGL) and the OpenGL backend has a full implementation of it in GL4.5, written with modern DSA and driver
+        overhead minimization techniques.
+      </p>
+      <p>
+        It's also open source! You can check out the source code here:
+      </p>
+      <div class="link-box">
+        <div>
+          <h3 class="link-box-title">Stardraw <span class="link-box-note">C++, OpenGL</span></h3>
+          <p class="link-box-text">cross-api graphics abstraction</p>
+        </div>
+        <div class="link-icons">
+          <a href="https://github.com/Hyyeve/stardraw">
+            <img class="link-icon" src="../../img/icon/github.svg" alt="Icon link to github page">
+          </a>
+        </div>
+      </div>
+
+
+      <p class="quote-text">
+        help, i can't stop making frameworks instead of end products!
+      </p>
+    </article>
+  </div>
+</div>
+</body>
+</html>
